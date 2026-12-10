@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { listIssues } from "@/lib/data";
+import { isNewSubmissionClosed } from "@/lib/deadline";
 import type { Issue } from "@/lib/types";
 
 export default function HomePage() {
@@ -56,9 +57,17 @@ export default function HomePage() {
                   {issue.title}
                 </span>
               </span>
-              <span className="status" data-status={issue.status}>
-                {issue.status}
-              </span>
+              {(() => {
+                const label =
+                  issue.status === "受付中" && isNewSubmissionClosed(issue.year)
+                    ? "受付終了"
+                    : issue.status;
+                return (
+                  <span className="status" data-status={label}>
+                    {label}
+                  </span>
+                );
+              })()}
             </Link>
           </li>
         ))}

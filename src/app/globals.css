@@ -294,6 +294,11 @@ a.card:hover {
   background: var(--status-open-bg);
 }
 
+.status[data-status="受付終了"] {
+  color: var(--muted);
+  background: var(--surface-muted);
+}
+
 .status[data-status="編集中"] {
   color: var(--status-editing);
   background: var(--status-editing-bg);
