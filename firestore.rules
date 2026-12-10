@@ -35,12 +35,21 @@ service cloud.firestore {
             .data.claimedByUid == request.auth.uid;
       }
 
+      // 2026年号のみ、2026年12月10日23時59分(日本時間)以降は新規の投稿を受け付けない。
+      // 既に投稿している人の出し直し(update)は締切後も許可する。
+      // src/lib/deadline.ts にも同じ年と時刻があるので、変えるときは両方そろえること。
+      function newSubmissionsClosed() {
+        return request.time >= timestamp.value(1796914740000) &&
+          get(/databases/$(database)/documents/issues/$(issueId)).data.year == 2026;
+      }
+
       // 投稿された生ファイルの情報。1人1件まで(ドキュメントID=名簿の行のID)。
       // その行を選んでいる本人と管理者のみ閲覧できる。ブラウザの保存が消えて
       // uidが変わっても、名簿で同じ名前を選び直せば再び自分の投稿として扱われる。
       match /submissions/{submissionId} {
         allow read: if isAdmin() || ownsRoster(submissionId);
-        allow create: if ownsRoster(submissionId) &&
+        allow create: if !newSubmissionsClosed() &&
+          ownsRoster(submissionId) &&
           request.resource.data.rosterId == submissionId &&
           request.resource.data.submitterUid == request.auth.uid &&
           request.resource.data.format in ['pdf', 'docx'];

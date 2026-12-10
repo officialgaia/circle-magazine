@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { useIssue } from "@/lib/issue-context";
+import { isNewSubmissionClosed, NEW_SUBMISSION_DEADLINE_LABEL } from "@/lib/deadline";
 import Link from "next/link";
 import {
   createSubmission,
@@ -22,6 +24,7 @@ export default function SubmitPage() {
   const params = useParams<{ issueId: string }>();
   const issueId = params.issueId;
   const { user, isAdmin, loading: authLoading } = useAuth();
+  const { issue } = useIssue();
 
   const [roster, setRoster] = useState<RosterEntry[] | null>(null);
   const [mySubmission, setMySubmission] = useState<Submission | null | undefined>(undefined);
@@ -73,6 +76,11 @@ export default function SubmitPage() {
     if (!file || !myEntry) return;
     if (!user) {
       setError("接続が完了していません。ページを再読み込みしてからお試しください。");
+      return;
+    }
+    // ページを開いたまま締切を過ぎた場合に、ファイルだけが上がってしまうのを防ぐ。
+    if (!mySubmission && isNewSubmissionClosed(issue?.year)) {
+      setError(`新しい投稿の受け付けは ${NEW_SUBMISSION_DEADLINE_LABEL} で締め切りました。`);
       return;
     }
     setError(null);
@@ -127,10 +135,19 @@ export default function SubmitPage() {
     );
   }
 
+  const closedForMe = !mySubmission && isNewSubmissionClosed(issue?.year);
+
   return (
     <div>
       <h2 style={{ fontSize: "1.15rem", marginBottom: "1rem" }}>原稿の投稿</h2>
 
+      {closedForMe && mySubmission === null && (
+        <p className="card muted" style={{ fontSize: "0.9rem" }}>
+          新しい投稿の受け付けは {NEW_SUBMISSION_DEADLINE_LABEL} で締め切りました。
+        </p>
+      )}
+
+      {!closedForMe && (
       <form onSubmit={handleSubmit} className="card" style={{ display: "flex", flexDirection: "column", gap: "0.9rem" }}>
         <div>
           <label className="label" htmlFor="file-input">
@@ -169,6 +186,7 @@ export default function SubmitPage() {
         {message && <p style={{ fontSize: "0.85rem" }}>{message}</p>}
         {error && <p style={{ color: "var(--danger)", fontSize: "0.85rem" }}>{error}</p>}
       </form>
+      )}
 
       <h3 style={{ fontSize: "1rem", margin: "1.75rem 0 0.75rem" }}>自分の投稿</h3>
       <p className="muted" style={{ fontSize: "0.8rem", marginBottom: "0.75rem" }}>
