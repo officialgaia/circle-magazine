@@ -137,6 +137,9 @@ export async function getMySubmission(
   return snap.exists() ? toSubmission(snap.id, snap.data()) : null;
 }
 
+// storage.rules の投稿ファイルの上限(20MB未満)と同じ値。
+export const MAX_SUBMISSION_BYTES = 20 * 1024 * 1024;
+
 // 1人につき投稿は1件までとし、再投稿すると前回分を置き換える。
 export async function createSubmission(params: {
   issueId: string;
@@ -161,14 +164,7 @@ export async function createSubmission(params: {
 
   const existingRef = doc(submissionsCol(issueId), rosterId);
   const existing = await getDoc(existingRef);
-  if (existing.exists()) {
-    const oldPath = existing.data().storagePath as string;
-    if (oldPath !== storagePath) {
-      await deleteObject(ref(storage, oldPath)).catch(() => {
-        // 既に無ければ無視
-      });
-    }
-  }
+  const oldPath = existing.exists() ? (existing.data().storagePath as string) : null;
 
   await uploadBytes(ref(storage, storagePath), file, {
     contentType,
@@ -189,6 +185,14 @@ export async function createSubmission(params: {
   await updateDoc(doc(db, "issues", issueId, "roster", rosterId), {
     submitted: true,
   });
+
+  // 古いファイルは、新しいファイルの保存と登録が済んでから消す。
+  // 先に消すと、アップロードに失敗したときに前回の原稿まで失われてしまう。
+  if (oldPath && oldPath !== storagePath) {
+    await deleteObject(ref(storage, oldPath)).catch(() => {
+      // 既に無ければ無視
+    });
+  }
 }
 
 export async function getSubmissionDownloadUrl(

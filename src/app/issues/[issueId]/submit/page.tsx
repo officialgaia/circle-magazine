@@ -11,6 +11,7 @@ import {
   getMySubmission,
   getSubmissionDownloadUrl,
   listRoster,
+  MAX_SUBMISSION_BYTES,
 } from "@/lib/data";
 import type { RosterEntry, Submission } from "@/lib/types";
 
@@ -76,6 +77,13 @@ export default function SubmitPage() {
     if (!file || !myEntry) return;
     if (!user) {
       setError("接続が完了していません。ページを再読み込みしてからお試しください。");
+      return;
+    }
+    if (file.size >= MAX_SUBMISSION_BYTES) {
+      const mb = (file.size / 1024 / 1024).toFixed(1);
+      setError(
+        `ファイルが大きすぎます(${mb}MB)。20MB未満にしてください。Wordの画像を圧縮するか、PDFに変換すると小さくなります。`,
+      );
       return;
     }
     // ページを開いたまま締切を過ぎた場合に、ファイルだけが上がってしまうのを防ぐ。
