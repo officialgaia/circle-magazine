@@ -146,6 +146,10 @@ export default function SubmitPage() {
           新しい投稿の受け付けは {NEW_SUBMISSION_DEADLINE_LABEL} で締め切りました。
         </p>
       )}
+      {/* フォームを隠している間も、読み込みの失敗などのエラーは見えるようにする */}
+      {closedForMe && error && (
+        <p style={{ color: "var(--danger)", fontSize: "0.85rem", marginTop: "1rem" }}>{error}</p>
+      )}
 
       {!closedForMe && (
       <form onSubmit={handleSubmit} className="card" style={{ display: "flex", flexDirection: "column", gap: "0.9rem" }}>
